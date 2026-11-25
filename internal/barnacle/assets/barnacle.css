@@ -662,6 +662,28 @@ mark.search-mark {
   border-radius: 4px;
 }
 
+/* Zoom between diagrams (experimental). The zoom is played by JS with the
+   Web Animations API; these rules only give the transient overlay layers
+   their stacking and geometry. Both layers are pointer-transparent so the
+   animation never blocks a click or changes the tab order. */
+.barnacle-zoom-ghost {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.content.barnacle-zoom-leaving {
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+}
+
+/* Brief highlight on the source node when the Back zoom lands. */
+.barnacle-zoom-landed {
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

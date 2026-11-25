@@ -265,6 +265,37 @@ Rules for links inside labels (identical to node clicks and everything else):
 
 Node clicks (`click A href "target.md"`) remain the blessed way to make **nodes** navigable; inline anchors are the way to make **transitions** navigable. Both rely on the same label/SVG rendering under `securityLevel: 'strict'`: labels go through DOMPurify, which keeps relative URLs (and strips `javascript:`).
 
+### Zoom between diagrams (experimental)
+
+A node click that leads to **another local page** now plays a fast (500 ms) zoom instead of cutting straight to the new page: the node you clicked grows toward the viewport, the destination page's top diagram grows _out of that node's old screen position_, and browser **Back** shrinks the diagram back into the node and briefly highlights it. The hand-off state travels in `sessionStorage`, so the effect survives a full page load and works from `file://` as well as `http(s)` — no server, router, or view-transition support required.
+
+```mermaid
+sequenceDiagram
+    participant A as Page A diagram
+    participant J as assets/app.js
+    participant B as Page B diagram
+    A->>J: click node linked to a local page
+    J->>J: 500 ms — grow the node, dim the page
+    J->>B: navigate, carrying state in sessionStorage
+    B->>J: diagram rendered (window.load)
+    J->>B: 500 ms — grow the diagram out of the node's old position
+    Note over J,B: Back → 500 ms shrink into the node
+```
+
+The zoom is deliberately narrow. It fires **only** when every condition holds:
+
+| Case                                                                          | Zoom? | Why                                                              |
+| ----------------------------------------------------------------------------- | ----- | ---------------------------------------------------------------- |
+| Diagram node or label link → a different local `.html` page, plain left-click | Yes   | The intended diagram-to-diagram transition                       |
+| Link to the same page, or a `#fragment` on it                                 | No    | There is no new diagram to zoom into                             |
+| External URL, `mailto:`, another origin or scheme                             | No    | Not a page in this site                                          |
+| `target="_blank"`, or Ctrl/Cmd/Shift/Alt / middle click                       | No    | A new browsing context has no Back to reverse into               |
+| An ordinary link in prose, outside a diagram                                  | No    | Only diagram-to-diagram links zoom                               |
+| `click … callback`                                                            | No    | No `href` to follow, and callbacks need `securityLevel: 'loose'` |
+| `prefers-reduced-motion`, or no Web Animations API                            | No    | Navigate normally; never animate against the reader's wishes     |
+
+The implementation is confined to `assets/app.js` (`setupDiagramZoom`) and `assets/barnacle.css`; the generated HTML and the CLI contract are untouched, and any failure simply falls back to an ordinary navigation.
+
 ### Figures, tables and cross-references
 
 Barnacle supports pandoc-crossref-style captions and numbering, so figures and tables get proper numbered captions — and stable references to them — with no manual bookkeeping.
